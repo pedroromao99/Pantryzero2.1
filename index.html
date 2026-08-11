@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Pantry Zero</title>
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#F3F6F0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Pantry Zero">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        :root {
+            --bg: #F3F6F0;
+            --surface: #FFFFFF;
+            --surface-alt: #EAF1E6;
+            --ink: #1E2A20;
+            --muted: #6E7C6F;
+            --border: #DCE5D8;
+            --primary: #2E6F4C;
+            --primary-dark: #1F5138;
+            --primary-soft: #E1EEE5;
+            --warn: #C98A2E;
+            --warn-soft: #FAEEDA;
+            --danger: #C1443A;
+            --danger-soft: #F8E2DF;
+            --font-display: ui-rounded, "SF Pro Rounded", "Segoe UI Rounded", "Nunito", system-ui, sans-serif;
+            --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-top: env(safe-area-inset-top, 0px);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        html { -webkit-text-size-adjust: 100%; }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg);
+            color: var(--ink);
+            display: flex;
+            justify-content: center;
+            padding-top: calc(var(--safe-top) + 14px);
+            padding-bottom: calc(var(--safe-bottom) + 84px);
+            padding-left: 14px;
+            padding-right: 14px;
+        }
+
+        .app-container { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 16px; }
+
+        a, button, input, select { font-family: inherit; }
+        button { -webkit-appearance: none; }
+        :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+        /* ---------- Header ---------- */
+        header { display: flex; align-items: center; justify-content: space-between; }
+        .brand { display: flex; align-items: center; gap: 9px; }
+        .brand-mark {
+            width: 36px; height: 36px; border-radius: 11px; background: var(--primary);
+            display: flex; align-items: center; justify-content: center; font-size: 1.05rem;
+            color: var(--bg); font-family: var(--font-display); font-weight: 800; letter-spacing: -0.5px;
+            flex-shrink: 0;
+        }
+        .brand-title { font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; letter-spacing: -0.3px; }
+        .brand-sub { font-size: 0.68rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin-top: -2px; }
+        .top-actions { display: flex; gap: 6px; }
+        .btn-top {
+            width: 34px; height: 34px; background-color: var(--surface); border: 1px solid var(--border); color: var(--ink);
+            border-radius: 10px; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .btn-top:active { background-color: var(--surface-alt); }
+
+        /* ---------- Stat pills ---------- */
+        .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .stat-pill {
+            background-color: var(--surface); border: 1px solid var(--border); border-radius: 13px;
+            padding: 10px 6px; text-align: center; cursor: pointer; transition: transform .12s ease, border-color .12s ease;
+        }
+        .stat-pill:active { transform: scale(0.96); }
+        .stat-pill.active { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+        .stat-pill .n { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; line-height: 1; }
+        .stat-pill .l { font-size: 0.62rem; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em; margin-top: 4px; display: block; }
+        .stat-pill.red { color: var(--danger); }
+        .stat-pill.amber { color: var(--warn); }
+        .stat-pill.green { color: var(--primary); }
+
+        /* ---------- Banner ---------- */
+        .banner-card {
+            background: var(--primary); border-radius: 16px; padding: 16px 18px; color: var(--bg);
+            display: flex; align-items: center; gap: 14px;
+        }
+        .banner-card .banner-emoji { font-size: 1.8rem; flex-shrink: 0; }
+        .banner-title { font-family: var(--font-display); font-weight: 800; font-size: 0.98rem; margin-bottom: 2px; }
+        .banner-subtitle { font-size: 0.76rem; opacity: 0.85; line-height: 1.25; }
+        .banner-card button {
+            background: var(--bg); color: var(--primary-dark); border: none; padding: 8px 12px; border-radius: 9px;
+            font-weight: 700; font-size: 0.78rem; cursor: pointer; flex-shrink: 0; white-space: nowrap;
+        }
+        .banner-ok { background: var(--surface); border: 1px dashed var(--border); color: var(--muted); }
+        .banner-ok .banner-title { color: var(--ink); }
+
+        /* ---------- Search + chips ---------- */
+        .search-box { position: relative; }
+        .search-box input {
+            width: 100%; background-color: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+            padding: 11px 12px 11px 34px; color: var(--ink); font-size: 0.88rem; outline: none;
+        }
+        .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 0.85rem; opacity: 0.55; }
+        .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+        .chip-row::-webkit-scrollbar { display: none; }
+        .chip {
+            flex-shrink: 0; background-color: var(--surface); border: 1px solid var(--border); color: var(--muted);
+            padding: 7px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+        }
+        .chip.active { background-color: var(--primary); border-color: var(--primary); color: var(--bg); }
+
+        /* ---------- Sections & tag cards ---------- */
+        .section { display: flex; flex-direction: column; gap: 8px; }
+        details.section-group { background: none; }
+        details.section-group summary {
+            list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 4px 2px;
+        }
+        details.section-group summary::-webkit-details-marker { display: none; }
+        .section-title { font-family: var(--font-display); font-weight: 800; font-size: 0.84rem; }
+        .section-count {
+            font-family: var(--font-mono); font-size: 0.68rem; background: var(--surface-alt); color: var(--muted);
+            padding: 1px 7px; border-radius: 999px; font-weight: 700;
+        }
+        .section-caret { margin-left: auto; color: var(--muted); font-size: 0.7rem; transition: transform .15s ease; }
+        details[open] > summary .section-caret { transform: rotate(180deg); }
+        .group-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+
+        .empty-state { background-color: var(--surface); border: 1px dashed var(--border); border-radius: 14px; padding: 34px 20px; text-align: center; color: var(--muted); font-size: 0.86rem; }
+
+        .item-card {
+            background-color: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 12px 12px 14px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .item-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        .item-dot.expired { background: var(--danger); }
+        .item-dot.week { background: var(--warn); }
+        .item-dot.ok { background: var(--primary); }
+        .item-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+        .item-title { font-weight: 700; font-size: 0.92rem; overflow-wrap: break-word; }
+        .item-details { font-size: 0.74rem; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .item-date-tag {
+            font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+        }
+        .item-date-tag.expired { background: var(--danger-soft); color: var(--danger); }
+        .item-date-tag.week { background: var(--warn-soft); color: var(--warn); }
+        .item-date-tag.ok { background: var(--primary-soft); color: var(--primary-dark); }
+        .item-actions { display: flex; gap: 0px; flex-shrink: 0; }
+        .btn-icon { background: none; border: none; font-size: 1.05rem; cursor: pointer; padding: 6px; border-radius: 8px; }
+        .btn-icon:active { background: var(--surface-alt); }
+
+        /* ---------- Shopping list ---------- */
+        .quick-add-row { display: flex; gap: 8px; }
+        .quick-add-row input {
+            flex: 1; background-color: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+            padding: 11px 12px; color: var(--ink); font-size: 0.88rem; outline: none;
+        }
+        .btn-quick-add {
+            background-color: var(--primary); color: var(--bg); border: none; width: 44px; border-radius: 12px;
+            font-weight: 800; font-size: 1.1rem; cursor: pointer; flex-shrink: 0;
+        }
+        .btn-whatsapp {
+            width: 100%; background-color: #25D366; color: white; border: none; padding: 12px; border-radius: 13px;
+            font-weight: 700; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-whatsapp:active { opacity: 0.85; }
+        .shopping-check {
+            width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); background: none; flex-shrink: 0; cursor: pointer;
+        }
+
+        /* ---------- Bottom nav + FAB ---------- */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border);
+            display: flex; justify-content: center; padding-bottom: var(--safe-bottom); z-index: 40;
+        }
+        .bottom-nav-inner { width: 100%; max-width: 480px; display: flex; }
+        .nav-btn {
+            flex: 1; background: none; border: none; padding: 10px 4px 8px; display: flex; flex-direction: column;
+            align-items: center; gap: 2px; color: var(--muted); font-size: 0.66rem; font-weight: 700; cursor: pointer;
+        }
+        .nav-btn .nav-icon { font-size: 1.25rem; }
+        .nav-btn.active { color: var(--primary); }
+        .nav-badge {
+            position: absolute; margin-left: 14px; margin-top: -2px; background: var(--danger); color: white;
+            font-size: 0.6rem; font-weight: 800; border-radius: 999px; padding: 1px 5px; min-width: 15px;
+        }
+
+        .fab {
+            position: fixed; right: calc(50% - 240px + 18px); bottom: calc(var(--safe-bottom) + 72px);
+            width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: var(--bg);
+            border: none; font-size: 1.6rem; font-weight: 700; cursor: pointer; z-index: 41;
+            box-shadow: 0 8px 20px rgba(46, 111, 76, 0.35); display: flex; align-items: center; justify-content: center;
+        }
+        .fab:active { transform: scale(0.94); }
+        @media (max-width: 516px) { .fab { right: 18px; } }
+
+        /* ---------- Bottom sheet ---------- */
+        .sheet-backdrop {
+            position: fixed; inset: 0; background: rgba(20, 30, 22, 0.4); z-index: 50; opacity: 0; pointer-events: none;
+            transition: opacity .2s ease;
+        }
+        .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+        .sheet {
+            position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-radius: 20px 20px 0 0;
+            z-index: 51; max-width: 480px; margin: 0 auto; max-height: 88vh; overflow-y: auto;
+            transform: translateY(100%); transition: transform .25s cubic-bezier(.32,.72,0,1);
+            padding: 14px 16px calc(var(--safe-bottom) + 20px);
+        }
+        .sheet.open { transform: translateY(0); }
+        .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 999px; margin: 2px auto 14px; }
+        .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        .sheet-title { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; }
+        .sheet-close { background: var(--surface-alt); border: none; width: 30px; height: 30px; border-radius: 50%; font-size: 0.9rem; cursor: pointer; }
+
+        .edit-notice {
+            background-color: var(--primary-soft); border: 1px solid var(--primary); border-radius: 10px; padding: 8px 12px;
+            font-size: 0.78rem; color: var(--primary-dark); margin-bottom: 12px;
+        }
+
+        .btn-scan {
+            width: 100%; background-color: var(--surface); color: var(--ink); border: 1px solid var(--border); padding: 12px;
+            border-radius: 12px; font-weight: 600; font-size: 0.87rem; cursor: pointer; display: flex; align-items: center;
+            justify-content: center; gap: 8px; margin-bottom: 8px;
+        }
+        .btn-manual-barcode { width: 100%; background: none; border: none; color: var(--muted); font-size: 0.74rem; text-decoration: underline; cursor: pointer; padding: 2px; margin-bottom: 10px; }
+        #scanner-container { display: none; background-color: #000; border-radius: 12px; overflow: hidden; position: relative; margin-bottom: 10px; }
+        #reader { width: 100%; }
+        .btn-close-scanner { width: 100%; background-color: var(--danger); color: white; border: none; padding: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+
+        .form-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin-bottom: 12px; }
+        .form-label { font-size: 0.73rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+        .form-input, .form-select {
+            width: 100%; box-sizing: border-box; background-color: var(--surface); border: 1px solid var(--border);
+            border-radius: 10px; padding: 11px; color: var(--ink); font-size: 0.9rem; outline: none;
+        }
+        .form-input:focus, .form-select:focus { border-color: var(--primary); }
+
+        .qty-row { display: flex; gap: 8px; }
+        .qty-stepper { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+        .qty-stepper button { width: 38px; height: 42px; background: var(--surface-alt); border: none; font-size: 1.1rem; font-weight: 700; color: var(--primary); cursor: pointer; }
+        .qty-stepper input { width: 44px; text-align: center; border: none; background: none; font-size: 0.95rem; font-weight: 700; font-family: var(--font-mono); color: var(--ink); outline: none; }
+
+        .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .cat-option {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 9px 4px; text-align: center;
+            font-size: 0.7rem; font-weight: 600; color: var(--muted); cursor: pointer;
+        }
+        .cat-option .em { font-size: 1.05rem; display: block; margin-bottom: 2px; }
+        .cat-option.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-dark); }
+
+        .date-shortcuts { display: flex; gap: 6px; margin-top: 6px; }
+        .btn-shortcut { flex: 1; background-color: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 6px 2px; border-radius: 8px; font-size: 0.7rem; font-weight: 700; cursor: pointer; text-align: center; }
+
+        .btn-add { width: 100%; background-color: var(--primary); color: var(--bg); border: none; padding: 13px; border-radius: 12px; font-weight: 800; font-size: 0.95rem; cursor: pointer; margin-top: 4px; }
+        .btn-add:active { opacity: 0.9; }
+
+        .toast {
+            position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 96px); transform: translate(-50%, 12px);
+            background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 0.8rem;
+            font-weight: 600; z-index: 60; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2); white-space: nowrap;
+        }
+        .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <div class="brand">
+            <div class="brand-mark">PZ</div>
+            <div>
+                <div class="brand-title">Pantry Zero</div>
+                <div class="brand-sub">A tua despensa, sempre em dia</div>
+            </div>
+        </div>
+        <div class="top-actions">
+            <button class="btn-top" onclick="exportData()" aria-label="Backup">📤</button>
+            <button class="btn-top" onclick="importData()" aria-label="Restaurar">📥</button>
+            <button class="btn-top" onclick="requestNotification()" aria-label="Notificações">🔔</button>
+        </div>
+    </header>
+
+    <!-- PÁGINA: DESPENSA -->
+    <div id="pantry-section" style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="stat-row">
+            <div class="stat-pill red" id="pill-expired" onclick="setUrgencyFilter('expired')">
+                <div class="n" id="count-expired">0</div><span class="l">Expirado</span>
+            </div>
+            <div class="stat-pill amber" id="pill-week" onclick="setUrgencyFilter('week')">
+                <div class="n" id="count-week">0</div><span class="l">Esta Semana</span>
+            </div>
+            <div class="stat-pill green" id="pill-ok" onclick="setUrgencyFilter('ok')">
+                <div class="n" id="count-ok">0</div><span class="l">Em Dia</span>
+            </div>
+        </div>
+
+        <div id="banner-slot"></div>
+
+        <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="search-input" placeholder="Pesquisar alimento..." oninput="debouncedRenderItems()">
+        </div>
+
+        <div class="chip-row" id="category-chips"></div>
+
+        <div id="items-container" class="section"></div>
+    </div>
+
+    <!-- PÁGINA: COMPRAS -->
+    <div id="shopping-section" style="display: none; flex-direction: column; gap: 16px;">
+        <div class="quick-add-row">
+            <input type="text" id="shopping-input" placeholder="Ex: Café, Arroz, Pão..." onkeydown="if(event.key==='Enter')addShoppingItem()">
+            <button class="btn-quick-add" onclick="addShoppingItem()" aria-label="Adicionar">+</button>
+        </div>
+        <button class="btn-whatsapp" onclick="sendWhatsAppList()">💬 Enviar Lista no WhatsApp</button>
+        <div id="shopping-container" class="section"></div>
+    </div>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openAddSheet()" aria-label="Adicionar item">+</button>
+
+<!-- Navegação inferior -->
+<div class="bottom-nav">
+    <div class="bottom-nav-inner">
+        <button id="tab-pantry-btn" class="nav-btn active" onclick="switchTab('pantry')">
+            <span class="nav-icon">📦</span> Despensa
+        </button>
+        <button id="tab-shopping-btn" class="nav-btn" onclick="switchTab('shopping')">
+            <span class="nav-icon">🛒</span> Compras <span id="shopping-count" style="font-family: var(--font-mono);">(0)</span>
+        </button>
+    </div>
+</div>
+
+<!-- Bottom sheet: adicionar/editar item -->
+<div class="sheet-backdrop" id="sheet-backdrop" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Adicionar alimento">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+        <div class="sheet-title" id="sheet-title">Novo Alimento</div>
+        <button class="sheet-close" onclick="closeSheet()" aria-label="Fechar">✕</button>
+    </div>
+
+    <div id="edit-notice" class="edit-notice" style="display:none;"></div>
+
+    <button class="btn-scan" onclick="startScanner()">📷 Ler Código de Barras</button>
+    <div id="scanner-container">
+        <div id="reader"></div>
+        <button class="btn-close-scanner" onclick="stopScanner()">Cancelar Leitura</button>
+    </div>
+    <button class="btn-manual-barcode" onclick="manualBarcodeEntry()">Ou introduzir código manualmente</button>
+
+    <div class="form-group">
+        <label class="form-label" for="food-name">Nome do Alimento</label>
+        <input type="text" id="food-name" class="form-input" placeholder="Ex: Queijo Fresco, Leite, Frango...">
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">Quantidade</label>
+        <div class="qty-row">
+            <div class="qty-stepper">
+                <button type="button" onclick="stepQty(-1)" aria-label="Diminuir">−</button>
+                <input type="number" id="food-amount" value="1" min="0" step="1" inputmode="decimal">
+                <button type="button" onclick="stepQty(1)" aria-label="Aumentar">+</button>
+            </div>
+            <select id="food-unit" class="form-select">
+                <option value="un">unidade(s)</option>
+                <option value="kg">kg</option>
+                <option value="g">g</option>
+                <option value="L">L</option>
+                <option value="ml">ml</option>
+                <option value="pacote">pacote(s)</option>
+                <option value="caixa">caixa(s)</option>
+                <option value="dz">dúzia(s)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">Categoria</label>
+        <div class="cat-grid" id="category-picker"></div>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="food-date">Validade</label>
+        <input type="date" id="food-date" class="form-input">
+        <div class="date-shortcuts">
+            <button class="btn-shortcut" onclick="addDaysToDate(3)">+3 dias</button>
+            <button class="btn-shortcut" onclick="addDaysToDate(7)">+1 semana</button>
+            <button class="btn-shortcut" onclick="addDaysToDate(30)">+1 mês</button>
+        </div>
+    </div>
+
+    <label id="keep-adding-row" style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--muted); margin-bottom:10px; cursor:pointer;">
+        <input type="checkbox" id="keep-adding-toggle" style="width:16px;height:16px;">
+        Continuar a adicionar itens a seguir (útil depois das compras)
+    </label>
+
+    <button id="btn-add-item" class="btn-add" onclick="addItem()">+ Adicionar à Despensa</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    const CATEGORIES = [
+        { key: 'Frescos', emoji: '🥦' },
+        { key: 'Mercearia', emoji: '🌾' },
+        { key: 'Lacticínios', emoji: '🥛' },
+        { key: 'Congelados', emoji: '❄️' },
+        { key: 'Enlatados', emoji: '🥫' },
+        { key: 'Bebidas', emoji: '🧃' }
+    ];
+
+    document.getElementById('food-date').valueAsDate = new Date();
+
+    // --- Armazenamento seguro ---
+    function safeGet(key, fallback) {
+        try {
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+        } catch (e) { console.error('Erro ao ler', key, e); return fallback; }
+    }
+    function safeSet(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+        catch (e) { console.error('Erro ao guardar', key, e); showToast('Erro ao guardar — armazenamento pode estar cheio'); return false; }
+    }
+
+    let pantry = safeGet('pantry_items', []);
+    let shoppingList = safeGet('shopping_items', []);
+    let barcodeCache = safeGet('barcode_cache', {});
+    let lastScannedBarcode = null;
+    let editingId = null;
+    let html5QrcodeScanner = null;
+    let activeUrgencyFilter = 'all';
+    let activeCategoryFilter = 'all';
+    let selectedCategory = 'Frescos';
+
+    // --- Toast (com "Desfazer" opcional) ---
+    let toastTimer = null;
+    function showToast(msg, onUndo) {
+        const el = document.getElementById('toast');
+        el.innerHTML = onUndo
+            ? `<span>${escapeHtml(msg)}</span> <button id="toast-undo" style="margin-left:10px;background:none;border:none;color:#9AD6B4;font-weight:800;cursor:pointer;text-decoration:underline;">Desfazer</button>`
+            : escapeHtml(msg);
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), onUndo ? 4500 : 2200);
+        if (onUndo) {
+            document.getElementById('toast-undo').onclick = () => {
+                el.classList.remove('show');
+                clearTimeout(toastTimer);
+                onUndo();
+            };
+        }
+    }
+
+    // --- Navegação ---
+    function switchTab(tab) {
+        if (tab === 'pantry') {
+            document.getElementById('pantry-section').style.display = 'flex';
+            document.getElementById('shopping-section').style.display = 'none';
+            document.getElementById('tab-pantry-btn').classList.add('active');
+            document.getElementById('tab-shopping-btn').classList.remove('active');
+        } else {
+            document.getElementById('pantry-section').style.display = 'none';
+            document.getElementById('shopping-section').style.display = 'flex';
+            document.getElementById('tab-pantry-btn').classList.remove('active');
+            document.getElementById('tab-shopping-btn').classList.add('active');
+            renderShopping();
+        }
+    }
+
+    function setUrgencyFilter(status) {
+        activeUrgencyFilter = (activeUrgencyFilter === status) ? 'all' : status;
+        renderItems();
+    }
+
+    // --- Sheet (adicionar/editar) ---
+    function openAddSheet() {
+        cancelEdit(true);
+        document.getElementById('sheet-title').textContent = 'Novo Alimento';
+        document.getElementById('sheet-backdrop').classList.add('open');
+        document.getElementById('sheet').classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeSheet() {
+        stopScanner();
+        document.getElementById('sheet-backdrop').classList.remove('open');
+        document.getElementById('sheet').classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    function renderCategoryPicker() {
+        const el = document.getElementById('category-picker');
+        el.innerHTML = CATEGORIES.map(c => `
+            <div class="cat-option ${c.key === selectedCategory ? 'active' : ''}" onclick="selectCategory('${c.key}')">
+                <span class="em">${c.emoji}</span>${c.key}
+            </div>
+        `).join('');
+    }
+    function selectCategory(key) { selectedCategory = key; renderCategoryPicker(); }
+
+    function renderCategoryChips() {
+        const el = document.getElementById('category-chips');
+        const chips = [{ key: 'all', label: 'Todas', emoji: '' }, ...CATEGORIES.map(c => ({ key: c.key, label: c.key, emoji: c.emoji }))];
+        el.innerHTML = chips.map(c => `
+            <button class="chip ${activeCategoryFilter === c.key ? 'active' : ''}" onclick="setCategoryFilter('${c.key}')">${c.emoji} ${c.label}</button>
+        `).join('');
+    }
+    function setCategoryFilter(key) { activeCategoryFilter = key; renderCategoryChips(); renderItems(); }
+
+    function stepQty(delta) {
+        const input = document.getElementById('food-amount');
+        let v = parseFloat(input.value) || 0;
+        v = Math.max(0, v + delta);
+        input.value = v;
+    }
+
+    function addDaysToDate(days) {
+        const result = new Date();
+        result.setDate(result.getDate() + days);
+        document.getElementById('food-date').valueAsDate = result;
+    }
+
+    // --- Scanner de código de barras ---
+    function startScanner() {
+        const container = document.getElementById('scanner-container');
+        container.style.display = 'block';
+        if (!html5QrcodeScanner) { html5QrcodeScanner = new Html5Qrcode("reader"); }
+        const config = { fps: 10, qrbox: { width: 250, height: 150 } };
+        html5QrcodeScanner.start({ facingMode: "environment" }, config, onScanSuccess, () => {}).catch(() => {
+            showToast('Não foi possível abrir a câmara');
+            stopScanner();
+        });
+    }
+    function stopScanner() {
+        if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+            html5QrcodeScanner.stop().then(() => { document.getElementById('scanner-container').style.display = 'none'; })
+            .catch(() => { document.getElementById('scanner-container').style.display = 'none'; });
+        } else {
+            document.getElementById('scanner-container').style.display = 'none';
+        }
+    }
+    function manualBarcodeEntry() {
+        const code = prompt('Introduz o código de barras:');
+        if (code && code.trim()) { onScanSuccess(code.trim()); }
+    }
+
+    async function onScanSuccess(decodedText) {
+        stopScanner();
+        lastScannedBarcode = decodedText;
+
+        const existing = pantry.find(i => i.barcode === decodedText);
+        if (existing) { loadItemIntoForm(existing, 'Código já existente na despensa — a editar o registo.'); return; }
+
+        if (barcodeCache[decodedText]) {
+            document.getElementById('food-name').value = barcodeCache[decodedText].name;
+            selectCategory(barcodeCache[decodedText].category);
+            return;
+        }
+
+        document.getElementById('food-name').value = "A procurar produto...";
+        try {
+            const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${decodedText}.json`);
+            const data = await res.json();
+            if (data.status === 1 && data.product.product_name) {
+                document.getElementById('food-name').value = data.product.product_name;
+            } else {
+                document.getElementById('food-name').value = '';
+                document.getElementById('food-name').focus();
+            }
+        } catch (e) { document.getElementById('food-name').value = ''; }
+    }
+
+    function savePantry() { safeSet('pantry_items', pantry); syncSnapshotForServiceWorker(); renderItems(); }
+
+    // Guarda uma cópia dos dados num sítio que o service worker consegue ler
+    // (o SW não tem acesso ao localStorage). É isto que torna possível a
+    // verificação em segundo plano no Android/Chrome (ver periodicsync no sw.js).
+    function syncSnapshotForServiceWorker() {
+        if (!('caches' in window)) return;
+        caches.open('pantry-data-v1').then((cache) => {
+            const body = JSON.stringify({ pantry, shoppingList });
+            cache.put('/pantry-data.json', new Response(body, { headers: { 'Content-Type': 'application/json' } }));
+        }).catch(() => {});
+    }
+
+    // --- Ajuda para quantidade (compatível com o formato antigo em texto) ---
+    function parseQty(item) {
+        if (typeof item.amount === 'number' && item.unit) return { amount: item.amount, unit: item.unit };
+        const raw = (item.qty || '1 un').trim();
+        const m = raw.match(/^([\d.,]+)\s*(.*)$/);
+        if (m) return { amount: parseFloat(m[1].replace(',', '.')) || 1, unit: m[2] || 'un' };
+        return { amount: 1, unit: raw || 'un' };
+    }
+    function formatQty(amount, unit) {
+        const a = (amount % 1 === 0) ? amount : amount.toFixed(2);
+        return `${a} ${unit}`;
+    }
+
+    // --- Modo de edição ---
+    function loadItemIntoForm(item, noticeText) {
+        editingId = item.id;
+        lastScannedBarcode = item.barcode || null;
+        document.getElementById('food-name').value = item.name;
+        const q = parseQty(item);
+        document.getElementById('food-amount').value = q.amount;
+        document.getElementById('food-unit').value = q.unit;
+        selectedCategory = item.category; renderCategoryPicker();
+        if (item.date) document.getElementById('food-date').value = item.date;
+
+        document.getElementById('sheet-title').textContent = 'Editar Alimento';
+        const notice = document.getElementById('edit-notice');
+        notice.style.display = 'block';
+        notice.textContent = noticeText || `A editar "${item.name}"`;
+        const btn = document.getElementById('btn-add-item');
+        btn.textContent = '💾 Guardar Alterações';
+        document.getElementById('keep-adding-row').style.display = 'none';
+
+        document.getElementById('sheet-backdrop').classList.add('open');
+        document.getElementById('sheet').classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function cancelEdit(skipClose) {
+        editingId = null;
+        lastScannedBarcode = null;
+        document.getElementById('edit-notice').style.display = 'none';
+        document.getElementById('btn-add-item').textContent = '+ Adicionar à Despensa';
+        document.getElementById('keep-adding-row').style.display = 'flex';
+        document.getElementById('food-name').value = '';
+        document.getElementById('food-amount').value = 1;
+        document.getElementById('food-unit').value = 'un';
+        selectedCategory = 'Frescos'; renderCategoryPicker();
+        document.getElementById('food-date').valueAsDate = new Date();
+        if (!skipClose) closeSheet();
+    }
+
+    function editItem(id) {
+        const item = pantry.find(i => i.id === id);
+        if (item) loadItemIntoForm(item);
+    }
+
+    function addItem() {
+        const name = document.getElementById('food-name').value.trim();
+        const amount = parseFloat(document.getElementById('food-amount').value) || 1;
+        const unit = document.getElementById('food-unit').value;
+        const category = selectedCategory;
+        const date = document.getElementById('food-date').value;
+
+        if (!name) { showToast('Insere o nome do alimento'); return; }
+
+        if (lastScannedBarcode) {
+            barcodeCache[lastScannedBarcode] = { name, category };
+            safeSet('barcode_cache', barcodeCache);
+        }
+
+        if (editingId !== null) {
+            const idx = pantry.findIndex(i => i.id === editingId);
+            if (idx !== -1) {
+                pantry[idx] = { ...pantry[idx], name, amount, unit, qty: formatQty(amount, unit), category, date, barcode: lastScannedBarcode || pantry[idx].barcode };
+            }
+            showToast('Alterações guardadas');
+        } else {
+            pantry.push({ id: Date.now(), name, amount, unit, qty: formatQty(amount, unit), category, date, barcode: lastScannedBarcode || null });
+            showToast(`"${name}" adicionado à despensa`);
+        }
+
+        savePantry();
+
+        const keepAdding = editingId === null && document.getElementById('keep-adding-toggle').checked;
+        if (keepAdding) {
+            // Limpa só o nome e mantém categoria/quantidade/validade — mais rápido para adicionar vários itens seguidos.
+            document.getElementById('food-name').value = '';
+            document.getElementById('food-name').focus();
+            lastScannedBarcode = null;
+        } else {
+            cancelEdit();
+        }
+    }
+
+    function consumeItem(id) {
+        const item = pantry.find(i => i.id === id);
+        if (!item) return;
+        pantry = pantry.filter(i => i.id !== id);
+        if (editingId === id) cancelEdit(true);
+        savePantry();
+        showToast(`"${item.name}" consumido`, () => { pantry.push(item); savePantry(); showToast('Restaurado'); });
+    }
+
+    function outOfStockItem(id) {
+        const item = pantry.find(i => i.id === id);
+        if (!item) return;
+        const alreadyOnList = shoppingList.some(s => s.name.toLowerCase() === item.name.toLowerCase());
+        let addedShoppingId = null;
+        if (!alreadyOnList) {
+            addedShoppingId = Date.now();
+            shoppingList.push({ id: addedShoppingId, name: item.name });
+            saveShopping();
+        }
+        pantry = pantry.filter(i => i.id !== id);
+        if (editingId === id) cancelEdit(true);
+        savePantry();
+        showToast(`"${item.name}" movido para a lista de compras`, () => {
+            pantry.push(item);
+            if (addedShoppingId) shoppingList = shoppingList.filter(s => s.id !== addedShoppingId);
+            savePantry(); saveShopping();
+            showToast('Restaurado');
+        });
+    }
+
+    function getUrgencyStatus(dateStr) {
+        if (!dateStr) return 'ok';
+        const today = new Date(); today.setHours(0,0,0,0);
+        const itemDate = new Date(dateStr); itemDate.setHours(0,0,0,0);
+        if (isNaN(itemDate.getTime())) return 'ok';
+        const diffDays = Math.ceil((itemDate - today) / (1000 * 60 * 60 * 24));
+        if (diffDays <= 0) return 'expired';
+        if (diffDays <= 7) return 'week';
+        return 'ok';
+    }
+
+    function updateStats() {
+        let expired = 0, week = 0, ok = 0;
+        pantry.forEach(item => {
+            const status = getUrgencyStatus(item.date);
+            if (status === 'expired') expired++; else if (status === 'week') week++; else ok++;
+        });
+        document.getElementById('count-expired').textContent = expired;
+        document.getElementById('count-week').textContent = week;
+        document.getElementById('count-ok').textContent = ok;
+        document.getElementById('shopping-count').textContent = `(${shoppingList.length})`;
+
+        ['expired','week','ok'].forEach(k => document.getElementById(`pill-${k}`).classList.toggle('active', activeUrgencyFilter === k));
+        updateBadge();
+    }
+
+    function formatDatePT(dateStr) {
+        if (!dateStr) return 'Sem data';
+        const parts = dateStr.split('-');
+        return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr;
+    }
+
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function renderBanner(urgentItems) {
+        const slot = document.getElementById('banner-slot');
+        if (urgentItems.length === 0) {
+            slot.innerHTML = `
+                <div class="banner-card banner-ok">
+                    <div class="banner-emoji">✅</div>
+                    <div>
+                        <div class="banner-title">Despensa em dia</div>
+                        <div class="banner-subtitle">Nada a expirar nos próximos dias.</div>
+                    </div>
+                </div>`;
+        } else {
+            slot.innerHTML = `
+                <div class="banner-card">
+                    <div class="banner-emoji">💡</div>
+                    <div style="flex:1;">
+                        <div class="banner-title">O que consumir hoje?</div>
+                        <div class="banner-subtitle">${urgentItems.length} alimento(s) precisam de atenção.</div>
+                    </div>
+                    <button onclick="suggestMeal()">Sugerir</button>
+                </div>`;
+        }
+    }
+
+    function itemCardHtml(item) {
+        const status = getUrgencyStatus(item.date);
+        const q = parseQty(item);
+        return `
+            <div class="item-card">
+                <div class="item-dot ${status}"></div>
+                <div class="item-info">
+                    <div class="item-title">${escapeHtml(item.name)}</div>
+                    <div class="item-details">
+                        <span>${escapeHtml(formatQty(q.amount, q.unit))} • ${escapeHtml(item.category)}</span>
+                        <span class="item-date-tag ${status}">${formatDatePT(item.date)}</span>
+                    </div>
+                </div>
+                <div class="item-actions">
+                    ${status === 'ok' ? '' : `<button class="btn-icon" onclick="outOfStockItem(${item.id})" aria-label="Acabou">🛒</button>`}
+                    <button class="btn-icon" onclick="consumeItem(${item.id})" aria-label="Consumido">✅</button>
+                    <button class="btn-icon" onclick="editItem(${item.id})" aria-label="Editar">✏️</button>
+                </div>
+            </div>`;
+    }
+
+    function groupSectionHtml(key, title, emoji, items, defaultOpen) {
+        if (items.length === 0) return '';
+        items = [...items].sort((a, b) => {
+            const da = a.date ? new Date(a.date).getTime() : Infinity;
+            const db = b.date ? new Date(b.date).getTime() : Infinity;
+            return da - db;
+        });
+        return `
+            <details class="section-group" ${defaultOpen ? 'open' : ''}>
+                <summary>
+                    <span class="section-title">${emoji} ${title}</span>
+                    <span class="section-count">${items.length}</span>
+                    <span class="section-caret">▾</span>
+                </summary>
+                <div class="group-list">${items.map(itemCardHtml).join('')}</div>
+            </details>`;
+    }
+
+    let searchDebounceTimer = null;
+    function debouncedRenderItems() {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(renderItems, 180);
+    }
+
+    function renderItems() {
+        updateStats();
+        const container = document.getElementById('items-container');
+        const search = document.getElementById('search-input').value.toLowerCase();
+
+        let filtered = pantry.filter(item => {
+            const matchesSearch = item.name.toLowerCase().includes(search);
+            const matchesCategory = (activeCategoryFilter === 'all') || (item.category === activeCategoryFilter);
+            return matchesSearch && matchesCategory;
+        });
+
+        const urgent = pantry.filter(i => getUrgencyStatus(i.date) !== 'ok');
+        renderBanner(urgent);
+
+        const groups = { expired: [], week: [], ok: [] };
+        filtered.forEach(item => groups[getUrgencyStatus(item.date)].push(item));
+
+        if (activeUrgencyFilter !== 'all') {
+            ['expired', 'week', 'ok'].forEach(k => { if (k !== activeUrgencyFilter) groups[k] = []; });
+        }
+
+        if (filtered.length === 0 || (groups.expired.length + groups.week.length + groups.ok.length === 0)) {
+            container.innerHTML = `<div class="empty-state">${pantry.length === 0 ? 'A tua despensa está vazia. Toca em + para adicionar o primeiro alimento.' : 'Nenhum alimento encontrado.'}</div>`;
+            return;
+        }
+
+        container.innerHTML =
+            groupSectionHtml('expired', 'Expirado / Hoje', '🔴', groups.expired, true) +
+            groupSectionHtml('week', 'Esta Semana', '🟡', groups.week, true) +
+            groupSectionHtml('ok', 'Em Dia', '🟢', groups.ok, groups.expired.length + groups.week.length === 0);
+    }
+
+    function saveShopping() { safeSet('shopping_items', shoppingList); syncSnapshotForServiceWorker(); updateStats(); renderShopping(); }
+
+    function addShoppingItem() {
+        const input = document.getElementById('shopping-input');
+        const name = input.value.trim();
+        if (!name) return;
+        const alreadyOnList = shoppingList.some(s => s.name.toLowerCase() === name.toLowerCase());
+        if (alreadyOnList) { showToast(`"${name}" já está na lista`); return; }
+        shoppingList.push({ id: Date.now(), name });
+        saveShopping();
+        input.value = '';
+        input.focus();
+    }
+
+    function deleteShoppingItem(id) {
+        const item = shoppingList.find(i => i.id === id);
+        shoppingList = shoppingList.filter(i => i.id !== id);
+        saveShopping();
+        if (item) showToast(`"${item.name}" comprado`, () => { shoppingList.push(item); saveShopping(); showToast('Restaurado'); });
+    }
+
+    function renderShopping() {
+        const container = document.getElementById('shopping-container');
+        if (shoppingList.length === 0) {
+            container.innerHTML = `<div class="empty-state">A lista de compras está vazia.</div>`;
+            return;
+        }
+        container.innerHTML = `<div class="group-list">` + shoppingList.map(item => `
+            <div class="item-card">
+                <button class="shopping-check" onclick="deleteShoppingItem(${item.id})" aria-label="Comprado"></button>
+                <div class="item-info"><div class="item-title">${escapeHtml(item.name)}</div></div>
+            </div>
+        `).join('') + `</div>`;
+    }
+
+    function sendWhatsAppList() {
+        if (shoppingList.length === 0) { showToast('A lista está vazia'); return; }
+        let message = "🛒 *Lista de Compras - Pantry Zero*\n\n" + shoppingList.map(i => `• ${i.name}`).join('\n');
+        window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
+    }
+
+    function suggestMeal() {
+        const urgent = pantry.filter(i => getUrgencyStatus(i.date) !== 'ok');
+        if (urgent.length === 0) { showToast('Sem alimentos urgentes!'); return; }
+        alert(`Usa estes produtos primeiro:\n\n${urgent.map(i => '• ' + i.name).join('\n')}`);
+    }
+
+    // --- Notificações ---
+    function getExpiringSoon() {
+        const today = new Date(); today.setHours(0,0,0,0);
+        return pantry.filter(item => {
+            if (!item.date) return false;
+            const d = new Date(item.date); d.setHours(0,0,0,0);
+            if (isNaN(d.getTime())) return false;
+            return Math.ceil((d - today) / 86400000) <= 3;
+        });
+    }
+
+    async function fireExpiryNotification(silent) {
+        if (!('serviceWorker' in navigator)) return;
+        const expiringSoon = getExpiringSoon();
+        if (silent && expiringSoon.length === 0) return;
+
+        let title = "🥗 Pantry Zero";
+        let options = { vibrate: [100, 50, 100], tag: 'pantry-alert' };
+        if (expiringSoon.length > 0) {
+            title = "⚠️ Alimentos a Expirar!";
+            options.body = expiringSoon.map(i => `• ${i.name} (${formatDatePT(i.date)})`).join('\n');
+        } else {
+            options.body = "Tudo em dia na tua despensa nos próximos 3 dias!";
+        }
+        try {
+            const reg = await navigator.serviceWorker.ready;
+            await reg.showNotification(title, options);
+        } catch (err) {
+            console.error('Erro ao emitir notificação:', err);
+            if (!silent) showToast('Erro ao disparar a notificação');
+        }
+    }
+
+    async function requestNotification() {
+        if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+            showToast('O teu dispositivo não suporta notificações nativas'); return;
+        }
+        let permission = Notification.permission;
+        if (permission === 'default') permission = await Notification.requestPermission();
+        if (permission !== 'granted') { showToast('Permissão de notificações não concedida'); return; }
+        await fireExpiryNotification(false);
+        await registerBackgroundCheck();
+        if (!safeGet('seen_notify_explainer', false)) {
+            safeSet('seen_notify_explainer', true);
+            setTimeout(showNotifyExplainer, 400);
+        }
+    }
+
+    // Explica, uma vez, o que a app consegue e não consegue garantir em
+    // segundo plano — para não prometer algo que a plataforma não permite.
+    function showNotifyExplainer() {
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        let msg = 'Notificações ativadas. ';
+        if (isIOS) {
+            msg += 'No iPhone, o Safari só consegue verificar validades quando abres a app — não há forma de garantir um aviso todas as manhãs sem abrires nada.\n\n'
+                 + 'Para teres mesmo uma notificação automática de manhã: abre o Atalhos → Automação → Nova Automação Pessoal → "Hora do Dia" → escolhe a hora → ação "Abrir App" → Pantry Zero. Isso abre a app em segundo plano e ela avisa-te sozinha se algo estiver a expirar.';
+        } else {
+            msg += 'Enquanto a app estiver instalada, o Chrome pode verificar validades sozinho uma vez por dia — mas sem hora garantida, o sistema decide consoante o uso.\n\n'
+                 + 'Para uma notificação a uma hora certa todas as manhãs, cria uma Rotina no teu telemóvel (ex: Google Assistant/Bixby Routines, ou a app "Automações" do Android) para abrir a Pantry Zero a essa hora.';
+        }
+        alert(msg);
+    }
+
+    function autoCheckExpiryOnce() {
+        if (Notification.permission !== 'granted') return;
+        const todayKey = new Date().toISOString().slice(0, 10);
+        if (safeGet('last_auto_notify', null) !== todayKey) {
+            safeSet('last_auto_notify', todayKey);
+            fireExpiryNotification(true);
+        }
+        registerBackgroundCheck();
+    }
+
+    // Melhor esforço para verificação em segundo plano — só funciona em
+    // Android/Chrome instalado como app, sem hora garantida (o browser decide
+    // quando, com base no uso). O Safari/iOS não suporta isto: nesse caso a
+    // única forma fiável de teres a notificação todas as manhãs é criar uma
+    // Automação no Atalhos (iOS) ou Rotina (Android) que abra a app a uma
+    // hora fixa — ver instruções no ecrã de notificações.
+    async function registerBackgroundCheck() {
+        try {
+            const reg = await navigator.serviceWorker.ready;
+            if (!('periodicSync' in reg)) return;
+            const status = await navigator.permissions.query({ name: 'periodic-background-sync' });
+            if (status.state === 'granted') {
+                await reg.periodicSync.register('pantry-daily-check', { minInterval: 20 * 60 * 60 * 1000 });
+            }
+        } catch (e) { /* API indisponível neste browser — ignorar silenciosamente */ }
+    }
+
+    function updateBadge() {
+        if (!('setAppBadge' in navigator)) return;
+        const urgentCount = pantry.filter((i) => getUrgencyStatus(i.date) !== 'ok').length;
+        if (urgentCount > 0) navigator.setAppBadge(urgentCount).catch(() => {});
+        else if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(() => {});
+    }
+
+    function exportData() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ pantry, shoppingList }));
+        const a = document.createElement('a'); a.href = dataStr; a.download = `pantry_backup_${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(a); a.click(); a.remove();
+        safeSet('last_backup_date', new Date().toISOString().slice(0, 10));
+        showToast('Backup exportado');
+    }
+
+    // Os dados vivem só neste telemóvel/browser — se limpares os dados ou
+    // trocares de aparelho sem exportar, perdes tudo. Lembra de vez em quando.
+    function maybeShowBackupReminder() {
+        if (pantry.length < 3) return;
+        const last = safeGet('last_backup_date', null);
+        const daysSince = last ? Math.floor((Date.now() - new Date(last).getTime()) / 86400000) : Infinity;
+        if (daysSince < 14) return;
+        showToast('Os teus dados só existem neste telemóvel — considera fazer um Backup (📤)');
+    }
+
+    function importData() {
+        const input = document.createElement('input'); input.type = 'file'; input.accept = 'application/json';
+        input.onchange = e => {
+            if (!e.target.files[0]) return;
+            const reader = new FileReader(); reader.readAsText(e.target.files[0], 'UTF-8');
+            reader.onload = ev => {
+                try {
+                    const content = JSON.parse(ev.target.result);
+                    const newPantry = Array.isArray(content.pantry) ? content.pantry : (Array.isArray(content) ? content : null);
+                    const newShopping = Array.isArray(content.shoppingList) ? content.shoppingList : [];
+                    if (!newPantry) throw new Error('formato inválido');
+                    if (!confirm('Isto substitui os dados atuais pelo backup. Continuar?')) return;
+                    pantry = newPantry; shoppingList = newShopping;
+                    cancelEdit(true);
+                    savePantry(); saveShopping();
+                    showToast('Backup restaurado');
+                } catch(err) { showToast('Ficheiro inválido'); }
+            }
+        }
+        input.click();
+    }
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js')
+                .then(() => { if (Notification.permission === 'granted') autoCheckExpiryOnce(); })
+                .catch(err => console.log('SW falhou:', err));
+        });
+    }
+
+    renderCategoryPicker();
+    renderCategoryChips();
+    renderItems();
+    syncSnapshotForServiceWorker();
+    setTimeout(maybeShowBackupReminder, 1500);
+</script>
+</body>
+</html>
